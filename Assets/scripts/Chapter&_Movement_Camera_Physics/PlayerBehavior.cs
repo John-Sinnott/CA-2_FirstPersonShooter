@@ -86,10 +86,6 @@ public class PlayerBehavior : MonoBehaviour
 
         _isJumping |= Keyboard.current.spaceKey.wasPressedThisFrame;
 
-        transform.Translate(
-            Vector3.forward * _vInput * Time.deltaTime
-        );
-
         transform.Rotate(
             Vector3.up * _hInput * Time.deltaTime
         );

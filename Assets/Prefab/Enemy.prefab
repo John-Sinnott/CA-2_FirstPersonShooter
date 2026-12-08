@@ -1045,8 +1045,8 @@ Transform:
   m_GameObject: {fileID: 9214219335911713535}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -3.49, y: 1.074, z: 4.13}
-  m_LocalScale: {x: 0.5, y: 0.5, z: 0.5}
+  m_LocalPosition: {x: -3.48, y: 1.196, z: 4.097}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 1
   m_Children:
   - {fileID: 3804249694187481354}
@@ -1177,9 +1177,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 35968fd1955538c4f964b05d45ac67f8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyBehavior
+  CurrentState: 0
   PatrolRoute: {fileID: 0}
   Locations: []
   Player: {fileID: 0}
+  AttackRange: 1.5
+  AttackCooldown: 1
+  AttackDamage: 1
+  KnockbackDistance: 0.5
+  KnockbackDuration: 0.15
 --- !u!195 &4583945700779466691
 NavMeshAgent:
   m_ObjectHideFlags: 0
