@@ -5,7 +5,6 @@ using UnityEngine.InputSystem;
 
 public class GameBehavior : MonoBehaviour
 {
-    // All possible game states.
     public enum GameState
     {
         StartMenu,
@@ -23,10 +22,16 @@ public class GameBehavior : MonoBehaviour
     public TextMeshProUGUI ItemText;
     public TextMeshProUGUI ProgressText;
     public TextMeshProUGUI AmmoText;
+    public TextMeshProUGUI ScoreText;
 
     [Header("Game Settings")]
     public int MaxItems = 5;
     public int MaxHP = 10;
+
+    [Header("Scoring")]
+    public int EnemyKillPoints = 100;
+    public int ItemPoints = 250;
+    public int MissionCompletePoints = 500;
 
     [Header("Menus")]
     public GameObject StartMenuPanel;
@@ -40,9 +45,7 @@ public class GameBehavior : MonoBehaviour
 
     private int _itemsCollected = 0;
     private int _playerHP = 10;
-
-    private string _ItemBaseText;
-    private string _HealthBaseText;
+    private int _score = 0;
 
     public int Items
     {
@@ -52,9 +55,17 @@ public class GameBehavior : MonoBehaviour
             if (CurrentState != GameState.Playing)
                 return;
 
-            _itemsCollected = value;
+            int previousItems = _itemsCollected;
 
-            UpdateText(ItemText, _ItemBaseText, Items);
+            _itemsCollected = Mathf.Clamp(value, 0, MaxItems);
+
+            int itemsGained = Mathf.Max(
+                0, _itemsCollected - previousItems
+            );
+
+            AddScore(itemsGained * ItemPoints);
+
+            UpdateItemText();
 
             if (_itemsCollected >= MaxItems)
             {
@@ -62,7 +73,7 @@ public class GameBehavior : MonoBehaviour
             }
             else
             {
-                ProgressText.text = "Item found, only " +
+                ProgressText.text = "Energy cell found, only " +
                     (MaxItems - _itemsCollected) + " more to go!";
             }
         }
@@ -80,7 +91,7 @@ public class GameBehavior : MonoBehaviour
 
             _playerHP = Mathf.Clamp(value, 0, MaxHP);
 
-            UpdateText(HealthText, _HealthBaseText, HP);
+            UpdateHealthText();
 
             if (_playerHP <= 0)
             {
@@ -100,18 +111,14 @@ public class GameBehavior : MonoBehaviour
     void Start()
     {
         _playerHP = MaxHP;
+        _itemsCollected = 0;
+        _score = 0;
 
-        _ItemBaseText = ItemText.text;
-        UpdateText(ItemText, _ItemBaseText, Items);
+        UpdateHealthText();
+        UpdateItemText();
+        UpdateScoreText();
 
-        _HealthBaseText = HealthText.text;
-        UpdateText(HealthText, _HealthBaseText, HP);
-
-        Character hero = new Character();
-        hero.name = "Aria";
-
-        Debug.LogFormat("Hero: {0} - {1} EXP",
-            hero.name, hero.exp);
+        ProgressText.text = "Recover all energy cells!";
 
         ChangeState(GameState.StartMenu);
     }
@@ -140,7 +147,6 @@ public class GameBehavior : MonoBehaviour
 
         Debug.Log("Game state: " + CurrentState);
 
-        // Hide all menus before displaying the correct one.
         SetUIActive(StartMenuPanel, false);
         SetUIActive(HelpPanel, false);
         SetUIActive(PauseMenuPanel, false);
@@ -151,7 +157,6 @@ public class GameBehavior : MonoBehaviour
 
         bool isPlaying = newState == GameState.Playing;
 
-        // Control time and cursor centrally.
         Time.timeScale = isPlaying ? 1f : 0f;
 
         Cursor.lockState = isPlaying
@@ -182,12 +187,11 @@ public class GameBehavior : MonoBehaviour
             case GameState.MissionComplete:
                 SetUIActive(WinButton, true);
                 SetUIActive(RestartButton, true);
-                ProgressText.text = "You've found all the items!";
+                ProgressText.text = "Mission complete!";
                 break;
         }
     }
 
-    // Safely enables or disables UI objects.
     void SetUIActive(GameObject uiObject, bool active)
     {
         if (uiObject != null)
@@ -196,10 +200,37 @@ public class GameBehavior : MonoBehaviour
         }
     }
 
-    void UpdateText(TextMeshProUGUI whichText,
-        string baseText, int value)
+    void UpdateHealthText()
     {
-        whichText.text = baseText + value;
+        HealthText.text = "Health: " +
+            _playerHP + " / " + MaxHP;
+    }
+
+    void UpdateItemText()
+    {
+        ItemText.text = "Energy Cells: " +
+            _itemsCollected + " / " + MaxItems;
+    }
+
+    void UpdateScoreText()
+    {
+        if (ScoreText != null)
+        {
+            ScoreText.text = "Score: " + _score;
+        }
+    }
+
+    // Awards points and updates the HUD.
+    public void AddScore(int points)
+    {
+        if (CurrentState != GameState.Playing)
+            return;
+
+        _score += points;
+
+        UpdateScoreText();
+
+        Debug.Log("Score: " + _score);
     }
 
     public void UpdateAmmo(int currentAmmo, int reserveAmmo)
@@ -240,6 +271,11 @@ public class GameBehavior : MonoBehaviour
 
     public void WinGame()
     {
+        if (CurrentState != GameState.Playing)
+            return;
+
+        AddScore(MissionCompletePoints);
+
         ChangeState(GameState.MissionComplete);
     }
 

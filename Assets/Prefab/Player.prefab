@@ -1450,10 +1450,12 @@ MonoBehaviour:
   Bullet: {fileID: 4663741145853198662, guid: d956d666d02193f44967610c4f7a38ae, type: 3}
   Muzzle: {fileID: 6818064944382302761}
   BulletSpeed: 75
+  MagazineSize: 12
+  ReserveAmmo: 48
+  ReloadTime: 1.5
   MoveSpeed: 7
   RotateSpeed: 75
-  JumpVelocity: 2
-  damageCooldown: 0.1
+  JumpVelocity: 20
 --- !u!65 &5036841340257859671
 BoxCollider:
   m_ObjectHideFlags: 0

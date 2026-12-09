@@ -17,7 +17,7 @@ public class PlayerBehavior : MonoBehaviour
     // Ammunition settings
     [Header("Ammunition")]
     public int MagazineSize = 12;
-    public int ReserveAmmo = 48;
+    public int ReserveAmmo =72;
     public float ReloadTime = 1.5f;
 
     private int _currentAmmo;
@@ -27,8 +27,8 @@ public class PlayerBehavior : MonoBehaviour
     public float MoveSpeed = 10f;
     public float RotateSpeed = 75f;
     public float JumpVelocity = 5f;
-
     private bool _isJumping;
+    private bool _isGrounded;
 
     private float _vInput;
     private float _hInput;
@@ -129,15 +129,18 @@ public class PlayerBehavior : MonoBehaviour
 
         _isShooting = false;
 
-        if (_isJumping)
+        // Only allow the player to jump when grounded.
+        if (_isJumping && _isGrounded)
         {
             _rb.AddForce(
                 Vector3.up * JumpVelocity,
                 ForceMode.Impulse
             );
-
-            _isJumping = false;
         }
+
+        // Reset jumping and grounded states.
+        _isJumping = false;
+        _isGrounded = false;
 
         Vector3 movement =
             transform.forward * _vInput +
@@ -146,6 +149,19 @@ public class PlayerBehavior : MonoBehaviour
         _rb.MovePosition(
             _rb.position + movement * Time.fixedDeltaTime
         );
+
+    }
+
+    // Checks whether the player is touching the ground.
+    private void OnCollisionStay(Collision collision)
+    {
+        foreach (ContactPoint contact in collision.contacts)
+        {
+            if (contact.normal.y > 0.5f)
+            {
+                _isGrounded = true;
+            }
+        }
     }
 
     // Reloads the weapon after a short delay.

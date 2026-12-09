@@ -15,6 +15,7 @@ public class EnemyBehavior : MonoBehaviour
 
     [Header("Enemy State")]
     public EnemyState CurrentState = EnemyState.Patrol;
+    public bool AlwaysChasePlayer = true;
 
     [Header("Patrol")]
     public Transform PatrolRoute;
@@ -65,9 +66,16 @@ public class EnemyBehavior : MonoBehaviour
         _gameManager = GameObject.Find("Game_Manager")
             .GetComponent<GameBehavior>();
 
-        InitializePatrolRoute();
-
-        ChangeState(EnemyState.Patrol);
+        // Determine the enemy's starting behaviour.
+        if (AlwaysChasePlayer)
+        {
+            ChangeState(EnemyState.Chase);
+        }
+        else
+        {
+            InitializePatrolRoute();
+            ChangeState(EnemyState.Patrol);
+        }
     }
 
     void Update()
@@ -141,12 +149,18 @@ public class EnemyBehavior : MonoBehaviour
 
             case EnemyState.Dead:
                 _agent.isStopped = true;
+
+                // Award points for eliminating an enemy.
+                _gameManager.AddScore(_gameManager.EnemyKillPoints);
+
                 Debug.Log("Enemy down.");
+
                 Destroy(gameObject);
                 break;
         }
     }
 
+    // Follow the assigned patrol route.
     void Patrol()
     {
         if (_playerDetected)
@@ -162,9 +176,11 @@ public class EnemyBehavior : MonoBehaviour
         }
     }
 
+    // Continuously pursue the player.
     void Chase()
     {
-        if (!_playerDetected)
+        // Only return to patrol if continuous chasing is disabled.
+        if (!AlwaysChasePlayer && !_playerDetected)
         {
             ChangeState(EnemyState.Patrol);
             return;
@@ -175,6 +191,7 @@ public class EnemyBehavior : MonoBehaviour
             Player.position
         );
 
+        // Begin attacking when close enough to the player.
         if (distance <= AttackRange)
         {
             ChangeState(EnemyState.Attack);
@@ -185,9 +202,11 @@ public class EnemyBehavior : MonoBehaviour
         _agent.SetDestination(Player.position);
     }
 
+    // Attack the player when within range.
     void Attack()
     {
-        if (!_playerDetected)
+        // Only return to patrol if continuous chasing is disabled.
+        if (!AlwaysChasePlayer && !_playerDetected)
         {
             ChangeState(EnemyState.Patrol);
             return;
@@ -198,6 +217,7 @@ public class EnemyBehavior : MonoBehaviour
             Player.position
         );
 
+        // Resume chasing if the player moves away.
         if (distance > AttackRange)
         {
             ChangeState(EnemyState.Chase);
@@ -230,6 +250,7 @@ public class EnemyBehavior : MonoBehaviour
         }
     }
 
+    // Collect all locations from the assigned patrol route.
     void InitializePatrolRoute()
     {
         Locations.Clear();
@@ -243,6 +264,7 @@ public class EnemyBehavior : MonoBehaviour
         }
     }
 
+    // Move to the next location in the patrol route.
     void MoveToNextPatrolLocation()
     {
         if (Locations.Count == 0)
@@ -256,6 +278,7 @@ public class EnemyBehavior : MonoBehaviour
             (_locationIndex + 1) % Locations.Count;
     }
 
+    // Detect the player entering the detection radius.
     void OnTriggerEnter(Collider other)
     {
         if (other.name == "Player")
@@ -266,6 +289,7 @@ public class EnemyBehavior : MonoBehaviour
         }
     }
 
+    // Detect the player leaving the detection radius.
     void OnTriggerExit(Collider other)
     {
         if (other.name == "Player")
@@ -276,6 +300,7 @@ public class EnemyBehavior : MonoBehaviour
         }
     }
 
+    // Reduce enemy health when hit by a bullet.
     public void TakeDamage(int damage)
     {
         if (CurrentState == EnemyState.Dead)
@@ -286,6 +311,7 @@ public class EnemyBehavior : MonoBehaviour
         Debug.Log("Bullet hit! Enemy lives: " + EnemyLives);
     }
 
+    // Apply temporary knockback when the enemy is hit.
     public void ApplyKnockback(Vector3 direction)
     {
         if (CurrentState == EnemyState.Dead ||
