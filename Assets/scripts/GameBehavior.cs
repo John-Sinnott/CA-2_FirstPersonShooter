@@ -238,7 +238,7 @@ public class GameBehavior : MonoBehaviour
         if (AmmoText != null)
         {
             AmmoText.text = "Ammo: " +
-                currentAmmo + " / " + reserveAmmo;
+                currentAmmo + " / ∞";
         }
     }
 

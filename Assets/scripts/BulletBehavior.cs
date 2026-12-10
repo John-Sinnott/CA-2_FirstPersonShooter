@@ -6,6 +6,9 @@ public class BulletBehavior : MonoBehaviour
     public float ImpactForce = 5f;
     public int Damage = 1;
 
+    [Header("Visual Effects")]
+    public GameObject BulletImpact;
+
     private bool _hasHit;
 
     void Start()
@@ -19,6 +22,19 @@ public class BulletBehavior : MonoBehaviour
             return;
 
         _hasHit = true;
+
+        // Get the exact point and direction of impact.
+        ContactPoint contact = collision.GetContact(0);
+
+        // Spawn the bullet impact particle effect.
+        if (BulletImpact != null)
+        {
+            Instantiate(
+                BulletImpact,
+                contact.point + contact.normal * 0.01f,
+                Quaternion.LookRotation(contact.normal)
+            );
+        }
 
         // Find the enemy and apply damage.
         EnemyBehavior enemy =
@@ -37,7 +53,7 @@ public class BulletBehavior : MonoBehaviour
         {
             hitRB.AddForceAtPosition(
                 transform.forward * ImpactForce,
-                collision.GetContact(0).point,
+                contact.point,
                 ForceMode.Impulse
             );
         }

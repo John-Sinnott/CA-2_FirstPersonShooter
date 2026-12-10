@@ -6,10 +6,13 @@ using System.Collections;
 public class PlayerBehavior : MonoBehaviour
 {
     [SerializeField] AudioClip GunShot;
+    [SerializeField] AudioClip ReloadSound;
     [SerializeField] float volume = 1f;
+    [SerializeField] float ReloadVolume = 2f;
 
     public GameObject Bullet;
     public Transform Muzzle;
+    public ParticleSystem MuzzleFlash;
 
     public float BulletSpeed = 100f;
     private bool _isShooting;
@@ -72,8 +75,7 @@ public class PlayerBehavior : MonoBehaviour
         // Reload when R is pressed.
         if (Keyboard.current.rKey.wasPressedThisFrame &&
             !_isReloading &&
-            _currentAmmo < MagazineSize &&
-            ReserveAmmo > 0)
+            _currentAmmo < MagazineSize)
         {
             StartCoroutine(Reload());
         }
@@ -120,6 +122,17 @@ public class PlayerBehavior : MonoBehaviour
                 volume
             );
 
+            // Play the muzzle flash when shooting.
+            if (MuzzleFlash != null)
+            {
+                MuzzleFlash.Stop(
+                    true,
+                    ParticleSystemStopBehavior.StopEmittingAndClear
+                );
+
+                MuzzleFlash.Play();
+            }
+
             // Remove one bullet from the magazine.
             _currentAmmo--;
 
@@ -165,30 +178,34 @@ public class PlayerBehavior : MonoBehaviour
     }
 
     // Reloads the weapon after a short delay.
+    // Reloads the weapon after a short delay.
     IEnumerator Reload()
     {
         _isReloading = true;
         _isShooting = false;
 
+        // Play the reloading sound.
+        if (ReloadSound != null)
+        {
+            AudioSource.PlayClipAtPoint(
+                ReloadSound,
+                Camera.main.transform.position,
+                ReloadVolume
+            );
+        }
+
         Debug.Log("Reloading...");
 
         yield return new WaitForSeconds(ReloadTime);
 
-        // Calculate how many bullets are needed.
-        int ammoNeeded = MagazineSize - _currentAmmo;
+        // Refill the magazine completely.
+        _currentAmmo = MagazineSize;
 
-        // Only reload ammunition that is available.
-        int ammoToReload = Mathf.Min(ammoNeeded, ReserveAmmo);
-
-        _currentAmmo += ammoToReload;
-        ReserveAmmo -= ammoToReload;
-
+        // Update the ammunition HUD.
         _gameManager.UpdateAmmo(_currentAmmo, ReserveAmmo);
 
         _isReloading = false;
 
         Debug.Log("Reload complete!");
     }
-
-
 }

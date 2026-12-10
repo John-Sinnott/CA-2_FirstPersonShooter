@@ -156,3 +156,4 @@ MonoBehaviour:
   OnscreenDelay: 3
   ImpactForce: 5
   Damage: 1
+  BulletImpact: {fileID: 710162576919597728, guid: 6e21cb97ca0a0a2418a1bbb2dbbb7bdc, type: 3}
