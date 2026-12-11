@@ -13,20 +13,24 @@ public class BulletBehavior : MonoBehaviour
 
     void Start()
     {
+        // Remove bullets that miss their target to prevent
+        // unused objects from building up in the scene.
         Destroy(gameObject, OnscreenDelay);
     }
 
     void OnCollisionEnter(Collision collision)
     {
+        // Prevent a single bullet from registering multiple hits.
         if (_hasHit)
             return;
 
         _hasHit = true;
 
-        // Get the exact point and direction of impact.
+        // Get the point of impact and the surface normal.
         ContactPoint contact = collision.GetContact(0);
 
-        // Spawn the bullet impact particle effect.
+        // Spawn the impact particles slightly outside the surface
+        // to prevent the effect from clipping into the object.
         if (BulletImpact != null)
         {
             Instantiate(
@@ -36,7 +40,8 @@ public class BulletBehavior : MonoBehaviour
             );
         }
 
-        // Find the enemy and apply damage.
+        // Search the hit object and its parents for EnemyBehavior,
+        // allowing hits on colliders attached to enemy child objects.
         EnemyBehavior enemy =
             collision.gameObject.GetComponentInParent<EnemyBehavior>();
 
@@ -46,11 +51,13 @@ public class BulletBehavior : MonoBehaviour
             enemy.ApplyKnockback(transform.forward);
         }
 
-        // Apply physical force to movable objects.
+        // Apply impact force to objects that respond to physics.
         Rigidbody hitRB = collision.rigidbody;
 
         if (hitRB != null && !hitRB.isKinematic)
         {
+            // Apply an instant force at the point of impact,
+            // allowing the object to move or rotate when shot.
             hitRB.AddForceAtPosition(
                 transform.forward * ImpactForce,
                 contact.point,
@@ -58,7 +65,6 @@ public class BulletBehavior : MonoBehaviour
             );
         }
 
-        // Destroy the bullet after impact.
         Destroy(gameObject);
     }
 }

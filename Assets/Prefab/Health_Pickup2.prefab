@@ -14,6 +14,7 @@ GameObject:
   - component: {fileID: 5837361772122096663}
   - component: {fileID: 4818198362175695676}
   - component: {fileID: 2906388925815427253}
+  - component: {fileID: 2536127117330338261}
   m_Layer: 0
   m_Name: Health_Pickup2
   m_TagString: Untagged
@@ -127,6 +128,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a1abb58795003554ba93221852256f23, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ItemBehavior
+  ItemType: 0
+  HealthRestore: 2
+  GameManager: {fileID: 0}
 --- !u!135 &2906388925815427253
 SphereCollider:
   m_ObjectHideFlags: 0
@@ -148,6 +152,24 @@ SphereCollider:
   serializedVersion: 3
   m_Radius: 1
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &2536127117330338261
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8050453654319597352}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a4b3f40097ecada47aabbe4a4d72d5cc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CellRotator
+  rotate: 1
+  degreesPerSecond: 90
+  bob: 1
+  bobHeight: 0.3
+  bobSpeed: 0.3
+  randomiseStart: 1
 --- !u!1 &9019724272870189836
 GameObject:
   m_ObjectHideFlags: 0

@@ -2,7 +2,7 @@ using UnityEngine;
 
 public class ItemBehavior : MonoBehaviour
 {
-    // Available pickup types.
+    // Allows the same script to be used for health packs and energy cells.
     public enum PickupType
     {
         HealthPack,
@@ -24,6 +24,7 @@ public class ItemBehavior : MonoBehaviour
             .GetComponent<GameBehavior>();
     }
 
+    // Supports pickups using either physical colliders or trigger colliders.
     void OnCollisionEnter(Collision collision)
     {
         if (collision.gameObject.name == "Player")
@@ -42,16 +43,20 @@ public class ItemBehavior : MonoBehaviour
 
     void CollectItem()
     {
+        // Prevent duplicate collections and only allow pickups
+        // during active gameplay.
         if (_collected ||
             GameManager.CurrentState !=
             GameBehavior.GameState.Playing)
             return;
 
+        // Determine the pickup's behaviour based on its assigned type.
         switch (ItemType)
         {
             case PickupType.HealthPack:
 
-                // Leave health packs available if health is full.
+                // Leave health packs available if the player
+                // already has full health.
                 if (GameManager.HP >= GameManager.MaxHP)
                     return;
 
@@ -67,6 +72,8 @@ public class ItemBehavior : MonoBehaviour
 
                 _collected = true;
 
+                // Update the mission item count through the Game Manager,
+                // which also handles scoring and mission completion.
                 GameManager.Items += 1;
 
                 Debug.Log("Energy cell collected!");

@@ -4,7 +4,7 @@ using UnityEngine.AI;
 
 public class EnemyBehavior : MonoBehaviour
 {
-    // Available enemy states.
+    // Defines the four possible enemy AI states.
     public enum EnemyState
     {
         Patrol,
@@ -30,6 +30,16 @@ public class EnemyBehavior : MonoBehaviour
     private float _nextAttackTime;
     private bool _playerDetected;
 
+    [Header("Audio")]
+    public AudioClip AttackSound;
+    public AudioClip DeathSound;
+
+    [Range(0f, 1f)]
+    public float AttackVolume = 0.7f;
+
+    [Range(0f, 1f)]
+    public float DeathVolume = 0.7f;
+
     [Header("Knockback")]
     public float KnockbackDistance = 0.5f;
     public float KnockbackDuration = 0.15f;
@@ -43,6 +53,8 @@ public class EnemyBehavior : MonoBehaviour
 
     private int _lives = 3;
 
+    // Prevent enemy health from dropping below zero
+    // and enter the Dead state when all lives are lost.
     public int EnemyLives
     {
         get { return _lives; }
@@ -66,7 +78,8 @@ public class EnemyBehavior : MonoBehaviour
         _gameManager = GameObject.Find("Game_Manager")
             .GetComponent<GameBehavior>();
 
-        // Determine the enemy's starting behaviour.
+        // Allows enemies to either immediately chase the player
+        // or follow a patrol route until the player is detected.
         if (AlwaysChasePlayer)
         {
             ChangeState(EnemyState.Chase);
@@ -84,7 +97,8 @@ public class EnemyBehavior : MonoBehaviour
             CurrentState == EnemyState.Dead)
             return;
 
-        // Knockback temporarily interrupts enemy behaviour.
+        // Temporarily interrupt normal enemy behaviour during knockback.
+        // Move the agent gradually over the knockback duration.
         if (_knockbackTimer > 0f)
         {
             _agent.Move(
@@ -95,6 +109,7 @@ public class EnemyBehavior : MonoBehaviour
 
             _knockbackTimer -= Time.deltaTime;
 
+            // Resume movement after knockback unless the enemy is attacking.
             if (_knockbackTimer <= 0f)
             {
                 _agent.isStopped =
@@ -104,7 +119,7 @@ public class EnemyBehavior : MonoBehaviour
             return;
         }
 
-        // Execute behaviour based on the current state.
+        // Run the appropriate behaviour based on the current AI state.
         switch (CurrentState)
         {
             case EnemyState.Patrol:
@@ -124,7 +139,8 @@ public class EnemyBehavior : MonoBehaviour
         }
     }
 
-    // Controls transitions between enemy states.
+    // Handles transitions between states and configures
+    // the NavMeshAgent for each behaviour.
     void ChangeState(EnemyState newState)
     {
         CurrentState = newState;
@@ -150,8 +166,17 @@ public class EnemyBehavior : MonoBehaviour
             case EnemyState.Dead:
                 _agent.isStopped = true;
 
-                // Award points for eliminating an enemy.
+                // Award points before removing the enemy from the scene.
                 _gameManager.AddScore(_gameManager.EnemyKillPoints);
+
+                if (DeathSound != null)
+                {
+                    AudioSource.PlayClipAtPoint(
+                        DeathSound,
+                        transform.position,
+                        DeathVolume
+                    );
+                }
 
                 Debug.Log("Enemy down.");
 
@@ -160,7 +185,6 @@ public class EnemyBehavior : MonoBehaviour
         }
     }
 
-    // Follow the assigned patrol route.
     void Patrol()
     {
         if (_playerDetected)
@@ -169,6 +193,8 @@ public class EnemyBehavior : MonoBehaviour
             return;
         }
 
+        // Wait until the current path has been calculated
+        // and the enemy has reached its destination.
         if (!_agent.pathPending &&
             _agent.remainingDistance < 0.2f)
         {
@@ -176,10 +202,10 @@ public class EnemyBehavior : MonoBehaviour
         }
     }
 
-    // Continuously pursue the player.
     void Chase()
     {
-        // Only return to patrol if continuous chasing is disabled.
+        // Enemies with continuous chasing enabled will not
+        // return to patrol when the player leaves their detection radius.
         if (!AlwaysChasePlayer && !_playerDetected)
         {
             ChangeState(EnemyState.Patrol);
@@ -191,21 +217,19 @@ public class EnemyBehavior : MonoBehaviour
             Player.position
         );
 
-        // Begin attacking when close enough to the player.
+        // Switch to attacking once the player is within range.
         if (distance <= AttackRange)
         {
             ChangeState(EnemyState.Attack);
             return;
         }
 
-        // Continuously follow the player's position.
+        // Update the NavMesh destination as the player moves.
         _agent.SetDestination(Player.position);
     }
 
-    // Attack the player when within range.
     void Attack()
     {
-        // Only return to patrol if continuous chasing is disabled.
         if (!AlwaysChasePlayer && !_playerDetected)
         {
             ChangeState(EnemyState.Patrol);
@@ -217,19 +241,22 @@ public class EnemyBehavior : MonoBehaviour
             Player.position
         );
 
-        // Resume chasing if the player moves away.
+        // Resume chasing if the player moves outside attack range.
         if (distance > AttackRange)
         {
             ChangeState(EnemyState.Chase);
             return;
         }
 
-        // Face the player while attacking.
+        // Ignore the vertical difference between the enemy and player
+        // so the enemy remains upright while turning.
         Vector3 direction =
             Player.position - transform.position;
 
         direction.y = 0f;
 
+        // Slerp smoothly rotates the enemy towards the player
+        // rather than instantly changing its rotation.
         if (direction.sqrMagnitude > 0.001f)
         {
             transform.rotation = Quaternion.Slerp(
@@ -239,18 +266,29 @@ public class EnemyBehavior : MonoBehaviour
             );
         }
 
-        // Damage the player at controlled intervals.
+        // Use a cooldown to prevent the enemy from dealing
+        // damage every frame while the player is within range.
         if (Time.time >= _nextAttackTime)
         {
             _nextAttackTime = Time.time + AttackCooldown;
 
             _gameManager.HP -= AttackDamage;
 
+            if (AttackSound != null)
+            {
+                AudioSource.PlayClipAtPoint(
+                    AttackSound,
+                    transform.position,
+                    AttackVolume
+                );
+            }
+
             Debug.Log("Enemy attacked player!");
         }
     }
 
-    // Collect all locations from the assigned patrol route.
+    // Collect the child transforms of the patrol route
+    // and store them as patrol waypoints.
     void InitializePatrolRoute()
     {
         Locations.Clear();
@@ -264,7 +302,6 @@ public class EnemyBehavior : MonoBehaviour
         }
     }
 
-    // Move to the next location in the patrol route.
     void MoveToNextPatrolLocation()
     {
         if (Locations.Count == 0)
@@ -274,11 +311,13 @@ public class EnemyBehavior : MonoBehaviour
             Locations[_locationIndex].position
         );
 
+        // The modulo operator returns the index to zero
+        // after the final waypoint, creating a continuous patrol loop.
         _locationIndex =
             (_locationIndex + 1) % Locations.Count;
     }
 
-    // Detect the player entering the detection radius.
+    // Detect when the player enters the enemy's detection radius.
     void OnTriggerEnter(Collider other)
     {
         if (other.name == "Player")
@@ -289,7 +328,7 @@ public class EnemyBehavior : MonoBehaviour
         }
     }
 
-    // Detect the player leaving the detection radius.
+    // Detect when the player leaves the enemy's detection radius.
     void OnTriggerExit(Collider other)
     {
         if (other.name == "Player")
@@ -300,7 +339,6 @@ public class EnemyBehavior : MonoBehaviour
         }
     }
 
-    // Reduce enemy health when hit by a bullet.
     public void TakeDamage(int damage)
     {
         if (CurrentState == EnemyState.Dead)
@@ -311,7 +349,8 @@ public class EnemyBehavior : MonoBehaviour
         Debug.Log("Bullet hit! Enemy lives: " + EnemyLives);
     }
 
-    // Apply temporary knockback when the enemy is hit.
+    // Apply horizontal knockback and temporarily stop
+    // normal NavMesh movement when the enemy is hit.
     public void ApplyKnockback(Vector3 direction)
     {
         if (CurrentState == EnemyState.Dead ||

@@ -1218,6 +1218,10 @@ MonoBehaviour:
   AttackRange: 2
   AttackCooldown: 1
   AttackDamage: 1
+  AttackSound: {fileID: 8300000, guid: 6d238e415e93cf9409d6c6b9af915622, type: 3}
+  DeathSound: {fileID: 8300000, guid: 49802b5de8273dd4b992010fbb24e02e, type: 3}
+  AttackVolume: 0.7
+  DeathVolume: 1
   KnockbackDistance: 1.5
   KnockbackDuration: 0.35
 --- !u!195 &4583945700779466691

@@ -1,4 +1,3 @@
-
 using UnityEngine;
 using UnityEngine.InputSystem;
 using System.Collections;
@@ -17,10 +16,9 @@ public class PlayerBehavior : MonoBehaviour
     public float BulletSpeed = 100f;
     private bool _isShooting;
 
-    // Ammunition settings
     [Header("Ammunition")]
     public int MagazineSize = 12;
-    public int ReserveAmmo =72;
+    public int ReserveAmmo = 72;
     public float ReloadTime = 1.5f;
 
     private int _currentAmmo;
@@ -40,7 +38,6 @@ public class PlayerBehavior : MonoBehaviour
     private GameBehavior _gameManager;
 
 
-
     void Start()
     {
         _rb = GetComponent<Rigidbody>();
@@ -48,12 +45,13 @@ public class PlayerBehavior : MonoBehaviour
         _gameManager = GameObject.Find("Game_Manager")
             .GetComponent<GameBehavior>();
 
-        // Start with a full magazine.
+        // Start with a full magazine and update the HUD.
         _currentAmmo = MagazineSize;
 
         _gameManager.UpdateAmmo(_currentAmmo, ReserveAmmo);
     }
 
+    // Receives movement input through Unity's new Input System.
     void OnMove(InputValue value)
     {
         Vector2 move = value.Get<Vector2>();
@@ -64,7 +62,7 @@ public class PlayerBehavior : MonoBehaviour
 
     void Update()
     {
-        // Prevent player input when the game is paused or over.
+        // Prevent gameplay actions while the game is paused or over.
         if (Time.timeScale == 0f)
         {
             _isShooting = false;
@@ -72,7 +70,8 @@ public class PlayerBehavior : MonoBehaviour
             return;
         }
 
-        // Reload when R is pressed.
+        // Only reload if the magazine is not full and
+        // the player is not already reloading.
         if (Keyboard.current.rKey.wasPressedThisFrame &&
             !_isReloading &&
             _currentAmmo < MagazineSize)
@@ -80,7 +79,8 @@ public class PlayerBehavior : MonoBehaviour
             StartCoroutine(Reload());
         }
 
-        // Shooting is only allowed when ammunition is available.
+        // Store shooting and jumping inputs until FixedUpdate
+        // processes them during the next physics update.
         if (!_isReloading && _currentAmmo > 0)
         {
             _isShooting |= Mouse.current.leftButton.wasPressedThisFrame;
@@ -93,10 +93,12 @@ public class PlayerBehavior : MonoBehaviour
         );
     }
 
+    // Handles physics-based movement, jumping and shooting.
     void FixedUpdate()
     {
         if (_isShooting && !_isReloading && _currentAmmo > 0)
         {
+            // Spawn the bullet at the muzzle using the camera's rotation.
             GameObject newBullet = Instantiate(
                 Bullet,
                 Muzzle.position,
@@ -105,6 +107,7 @@ public class PlayerBehavior : MonoBehaviour
 
             Rigidbody BulletRB = newBullet.GetComponent<Rigidbody>();
 
+            // Prevent the bullet from colliding with the player.
             foreach (Collider playerCollider in GetComponentsInChildren<Collider>())
             {
                 Physics.IgnoreCollision(
@@ -113,6 +116,7 @@ public class PlayerBehavior : MonoBehaviour
                 );
             }
 
+            // Launch the bullet in the direction the camera is facing.
             BulletRB.linearVelocity =
                 Camera.main.transform.forward * BulletSpeed;
 
@@ -122,7 +126,7 @@ public class PlayerBehavior : MonoBehaviour
                 volume
             );
 
-            // Play the muzzle flash when shooting.
+            // Reset the muzzle flash so it plays correctly with each shot.
             if (MuzzleFlash != null)
             {
                 MuzzleFlash.Stop(
@@ -133,16 +137,14 @@ public class PlayerBehavior : MonoBehaviour
                 MuzzleFlash.Play();
             }
 
-            // Remove one bullet from the magazine.
             _currentAmmo--;
 
-            // Update the ammunition HUD.
             _gameManager.UpdateAmmo(_currentAmmo, ReserveAmmo);
         }
 
         _isShooting = false;
 
-        // Only allow the player to jump when grounded.
+        // Prevent the player from jumping repeatedly in mid-air.
         if (_isJumping && _isGrounded)
         {
             _rb.AddForce(
@@ -151,10 +153,10 @@ public class PlayerBehavior : MonoBehaviour
             );
         }
 
-        // Reset jumping and grounded states.
         _isJumping = false;
         _isGrounded = false;
 
+        // Calculate movement relative to the direction the player is facing.
         Vector3 movement =
             transform.forward * _vInput +
             transform.right * _hInput;
@@ -162,10 +164,10 @@ public class PlayerBehavior : MonoBehaviour
         _rb.MovePosition(
             _rb.position + movement * Time.fixedDeltaTime
         );
-
     }
 
-    // Checks whether the player is touching the ground.
+    // Check the direction of collision contact normals to determine
+    // if the player is standing on the ground rather than touching a wall.
     private void OnCollisionStay(Collision collision)
     {
         foreach (ContactPoint contact in collision.contacts)
@@ -177,14 +179,13 @@ public class PlayerBehavior : MonoBehaviour
         }
     }
 
-    // Reloads the weapon after a short delay.
-    // Reloads the weapon after a short delay.
+    // A coroutine allows the weapon to reload after a delay
+    // without interrupting the rest of the game.
     IEnumerator Reload()
     {
         _isReloading = true;
         _isShooting = false;
 
-        // Play the reloading sound.
         if (ReloadSound != null)
         {
             AudioSource.PlayClipAtPoint(
@@ -198,10 +199,10 @@ public class PlayerBehavior : MonoBehaviour
 
         yield return new WaitForSeconds(ReloadTime);
 
-        // Refill the magazine completely.
+        // Refill the magazine without reducing reserve ammunition,
+        // giving the player an unlimited supply of ammunition.
         _currentAmmo = MagazineSize;
 
-        // Update the ammunition HUD.
         _gameManager.UpdateAmmo(_currentAmmo, ReserveAmmo);
 
         _isReloading = false;

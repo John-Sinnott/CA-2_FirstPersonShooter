@@ -12,10 +12,10 @@ public class EnemySpawnTrigger : MonoBehaviour
 
     void OnTriggerEnter(Collider other)
     {
-
         Debug.Log("Trigger entered by: " + other.gameObject.name);
 
-        // Only activate once, when the player enters.
+        // Only activate when the player enters and prevent
+        // enemies from spawning repeatedly in the same trigger.
         if (_hasTriggered || other.gameObject.name != "Player")
             return;
 
@@ -24,12 +24,14 @@ public class EnemySpawnTrigger : MonoBehaviour
 
         _hasTriggered = true;
 
+        // Spawn an enemy at each assigned spawn point.
         foreach (Transform spawnPoint in SpawnPoints)
         {
             if (spawnPoint == null)
                 continue;
 
-            // Ensure the enemy spawns on the baked NavMesh.
+            // Search within 2 units of the spawn point for a valid
+            // NavMesh position so the enemy can navigate the level.
             if (NavMesh.SamplePosition(
                 spawnPoint.position,
                 out NavMeshHit hit,
@@ -45,6 +47,8 @@ public class EnemySpawnTrigger : MonoBehaviour
                 EnemyBehavior enemyBehavior =
                     enemy.GetComponent<EnemyBehavior>();
 
+                // Assign the patrol route to the newly spawned enemy
+                // for use when continuous chasing is disabled.
                 if (enemyBehavior != null)
                 {
                     enemyBehavior.PatrolRoute = PatrolRoute;
@@ -54,6 +58,8 @@ public class EnemySpawnTrigger : MonoBehaviour
             }
             else
             {
+                // Skip invalid spawn points rather than creating
+                // enemies that cannot navigate the environment.
                 Debug.LogWarning("Spawn point is outside the NavMesh.");
             }
         }

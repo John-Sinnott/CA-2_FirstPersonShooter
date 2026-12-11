@@ -13,6 +13,8 @@ GameObject:
   - component: {fileID: 1607211445828130270}
   - component: {fileID: 524739850089705279}
   - component: {fileID: 8435522858279120321}
+  - component: {fileID: 4051612900667489466}
+  - component: {fileID: 3466896892966285646}
   m_Layer: 0
   m_Name: EnergyCell
   m_TagString: Untagged
@@ -131,6 +133,38 @@ MonoBehaviour:
   ItemType: 1
   HealthRestore: 2
   GameManager: {fileID: 0}
+--- !u!114 &4051612900667489466
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5090412615879475503}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a4b3f40097ecada47aabbe4a4d72d5cc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CellRotator
+  rotate: 1
+  degreesPerSecond: 90
+  bob: 1
+  bobHeight: 0.3
+  bobSpeed: 0.3
+  randomiseStart: 1
+--- !u!114 &3466896892966285646
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5090412615879475503}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 02d22931e7459914eae59a62e83d6087, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CollectibleAudio
+  collectSound: {fileID: 8300000, guid: 743bb081130285c47aec435bf1d922f4, type: 3}
+  volume: 1
 --- !u!1 &7997831367175290251
 GameObject:
   m_ObjectHideFlags: 0
